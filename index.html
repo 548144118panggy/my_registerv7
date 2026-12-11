@@ -1,0 +1,1752 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ทะเบียนหนังสือรับ สำนักส่งเสริมวิชาการและงานทะเบียน</title>
+  <!-- Google Fonts: Sarabun -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Sarabun:wght@300;400;500;600;700&display=swap" rel="stylesheet" />
+  <!-- Supabase JS v2 CDN -->
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+
+  <style>
+    :root {
+      --primary: #1e40af;
+      --primary-hover: #1d4ed8;
+      --primary-light: #eff6ff;
+      --bg: #f1f5f9;
+      --card-bg: #ffffff;
+      --text-main: #0f172a;
+      --text-muted: #64748b;
+      --border: #e2e8f0;
+      --danger: #dc2626;
+      --danger-hover: #b91c1c;
+      --warning: #d97706;
+      --warning-bg: #fef3c7;
+      --info: #2563eb;
+      --info-bg: #dbeafe;
+      --success: #16a34a;
+      --success-bg: #dcfce7;
+      --radius: 12px;
+      --shadow: 0 1px 3px rgba(0, 0, 0, 0.08), 0 1px 2px rgba(0, 0, 0, 0.04);
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: 'Sarabun', sans-serif;
+      background-color: var(--bg);
+      color: var(--text-main);
+      line-height: 1.5;
+      padding-bottom: 40px;
+    }
+
+    /* Header */
+    header {
+      background: linear-gradient(135deg, #1e3a8a 0%, #1d4ed8 100%);
+      color: #ffffff;
+      padding: 20px 16px;
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.12);
+    }
+
+    .header-inner {
+      max-width: 1200px;
+      margin: 0 auto;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .header-title h1 {
+      font-size: 1.35rem;
+      font-weight: 700;
+    }
+
+    .header-title p {
+      font-size: 0.9rem;
+      opacity: 0.9;
+    }
+
+    /* Navigation Tabs */
+    .nav-bar {
+      background: #ffffff;
+      border-bottom: 1px solid var(--border);
+      box-shadow: 0 1px 2px rgba(0, 0, 0, 0.03);
+    }
+
+    .nav-inner {
+      max-width: 1200px;
+      margin: 0 auto;
+      padding: 0 16px;
+      display: flex;
+      gap: 8px;
+      overflow-x: auto;
+    }
+
+    .nav-tab {
+      font-family: inherit;
+      font-size: 0.95rem;
+      font-weight: 600;
+      padding: 13px 18px;
+      background: none;
+      border: none;
+      border-bottom: 3px solid transparent;
+      color: var(--text-muted);
+      cursor: pointer;
+      white-space: nowrap;
+      transition: color 0.15s, border-color 0.15s;
+    }
+
+    .nav-tab:hover {
+      color: var(--primary);
+    }
+
+    .nav-tab.active {
+      color: var(--primary);
+      border-bottom-color: var(--primary);
+    }
+
+    /* Container */
+    .container {
+      max-width: 1200px;
+      margin: 20px auto;
+      padding: 0 16px;
+    }
+
+    /* Alert Banner */
+    .alert {
+      padding: 14px 16px;
+      border-radius: var(--radius);
+      margin-bottom: 18px;
+      font-size: 0.95rem;
+      display: none;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 12px;
+      border: 1px solid transparent;
+    }
+
+    .alert.show {
+      display: flex;
+    }
+
+    .alert-error {
+      background-color: #fef2f2;
+      color: #991b1b;
+      border-color: #fecaca;
+    }
+
+    .alert-success {
+      background-color: #f0fdf4;
+      color: #166534;
+      border-color: #bbf7d0;
+    }
+
+    .alert-warning {
+      background-color: #fffbeb;
+      color: #92400e;
+      border-color: #fde68a;
+    }
+
+    .alert-close {
+      background: none;
+      border: none;
+      font-size: 1.2rem;
+      cursor: pointer;
+      color: inherit;
+      line-height: 1;
+    }
+
+    /* Summary Cards */
+    .summary-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 14px;
+      margin-bottom: 20px;
+    }
+
+    .stat-card {
+      background: var(--card-bg);
+      border-radius: var(--radius);
+      padding: 16px 18px;
+      box-shadow: var(--shadow);
+      border-left: 5px solid var(--primary);
+      cursor: pointer;
+      transition: transform 0.15s ease, box-shadow 0.15s ease;
+    }
+
+    .stat-card:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08);
+    }
+
+    .stat-card.all { border-left-color: #475569; }
+    .stat-card.pending { border-left-color: var(--warning); }
+    .stat-card.progress { border-left-color: var(--info); }
+    .stat-card.done { border-left-color: var(--success); }
+
+    .stat-label {
+      font-size: 0.88rem;
+      color: var(--text-muted);
+      font-weight: 500;
+    }
+
+    .stat-value {
+      font-size: 1.75rem;
+      font-weight: 700;
+      margin-top: 4px;
+      color: var(--text-main);
+    }
+
+    /* Toolbar */
+    .toolbar {
+      background: var(--card-bg);
+      padding: 16px;
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      margin-bottom: 18px;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .filter-group {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      flex: 1;
+      min-width: 260px;
+    }
+
+    .input-control, .select-control {
+      font-family: inherit;
+      font-size: 0.95rem;
+      padding: 9px 12px;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      background-color: #fff;
+      color: var(--text-main);
+      outline: none;
+      transition: border-color 0.15s;
+    }
+
+    .input-control:focus, .select-control:focus {
+      border-color: var(--primary);
+    }
+
+    .search-input {
+      flex: 1;
+      min-width: 200px;
+    }
+
+    /* Buttons */
+    .btn {
+      font-family: inherit;
+      font-size: 0.95rem;
+      font-weight: 600;
+      padding: 9px 16px;
+      border-radius: 8px;
+      border: none;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      transition: background-color 0.15s, opacity 0.15s;
+      text-decoration: none;
+    }
+
+    .btn:disabled {
+      opacity: 0.6;
+      cursor: not-allowed;
+    }
+
+    .btn-primary {
+      background-color: var(--primary);
+      color: #fff;
+    }
+
+    .btn-primary:hover:not(:disabled) {
+      background-color: var(--primary-hover);
+    }
+
+    .btn-secondary {
+      background-color: #e2e8f0;
+      color: #334155;
+    }
+
+    .btn-secondary:hover:not(:disabled) {
+      background-color: #cbd5e1;
+    }
+
+    .btn-sm {
+      padding: 5px 10px;
+      font-size: 0.85rem;
+      border-radius: 6px;
+    }
+
+    .btn-edit {
+      background-color: #fef3c7;
+      color: #92400e;
+    }
+
+    .btn-edit:hover {
+      background-color: #fde68a;
+    }
+
+    .btn-delete {
+      background-color: #fee2e2;
+      color: #b91c1c;
+    }
+
+    .btn-delete:hover {
+      background-color: #fecaca;
+    }
+
+    .btn-file {
+      background-color: #e0f2fe;
+      color: #0369a1;
+    }
+
+    .btn-file:hover {
+      background-color: #bae6fd;
+    }
+
+    /* Table Card */
+    .table-card {
+      background: var(--card-bg);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      overflow: hidden;
+    }
+
+    .table-responsive {
+      width: 100%;
+      overflow-x: auto;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      min-width: 820px;
+    }
+
+    thead {
+      background-color: #f8fafc;
+      border-bottom: 2px solid var(--border);
+    }
+
+    th {
+      text-align: left;
+      padding: 13px 14px;
+      font-size: 0.88rem;
+      font-weight: 700;
+      color: #334155;
+      white-space: nowrap;
+    }
+
+    td {
+      padding: 13px 14px;
+      border-bottom: 1px solid var(--border);
+      font-size: 0.93rem;
+      vertical-align: top;
+    }
+
+    tbody tr:hover {
+      background-color: #f8fafc;
+    }
+
+    /* Badges */
+    .badge {
+      display: inline-block;
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-size: 0.82rem;
+      font-weight: 600;
+      white-space: nowrap;
+    }
+
+    .badge-pending {
+      background-color: var(--warning-bg);
+      color: #92400e;
+    }
+
+    .badge-progress {
+      background-color: var(--info-bg);
+      color: #1e40af;
+    }
+
+    .badge-done {
+      background-color: var(--success-bg);
+      color: #166534;
+    }
+
+    .badge-type {
+      background-color: #f1f5f9;
+      color: #334155;
+      border: 1px solid #cbd5e1;
+    }
+
+    .detail-cell {
+      max-width: 260px;
+      word-break: break-word;
+    }
+
+    .actions-cell {
+      white-space: nowrap;
+      display: flex;
+      gap: 6px;
+    }
+
+    /* Receive Number & Doc Number Page Styles */
+    .doc-num-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 16px;
+      margin-bottom: 20px;
+    }
+
+    .doc-num-grid.three-cols {
+      grid-template-columns: repeat(3, 1fr);
+    }
+
+    .doc-num-card {
+      background: var(--card-bg);
+      border-radius: var(--radius);
+      padding: 20px;
+      box-shadow: var(--shadow);
+      border-top: 4px solid var(--primary);
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .doc-num-card.external {
+      border-top-color: #0d9488;
+    }
+
+    .doc-num-card.next-run {
+      border-top-color: #7c3aed;
+    }
+
+    .doc-num-title {
+      font-size: 1rem;
+      font-weight: 700;
+      color: #334155;
+    }
+
+    .doc-num-latest {
+      font-size: 1.45rem;
+      font-weight: 700;
+      color: var(--primary);
+      background: var(--primary-light);
+      padding: 10px 14px;
+      border-radius: 8px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      word-break: break-all;
+    }
+
+    .doc-num-card.external .doc-num-latest {
+      color: #0f766e;
+      background: #f0fdfa;
+    }
+
+    .doc-num-card.next-run .doc-num-latest {
+      color: #6d28d9;
+      background: #f5f3ff;
+    }
+
+    .doc-num-meta {
+      font-size: 0.86rem;
+      color: var(--text-muted);
+    }
+
+    .receive-no-pill {
+      display: inline-block;
+      background-color: #ede9fe;
+      color: #5b21b6;
+      border: 1px solid #ddd6fe;
+      font-weight: 700;
+      padding: 3px 10px;
+      border-radius: 6px;
+      font-size: 0.88rem;
+      white-space: nowrap;
+    }
+
+    /* Loading & Empty States */
+    .state-box {
+      padding: 48px 20px;
+      text-align: center;
+      color: var(--text-muted);
+    }
+
+    .spinner {
+      width: 32px;
+      height: 32px;
+      border: 3px solid #e2e8f0;
+      border-top-color: var(--primary);
+      border-radius: 50%;
+      animation: spin 0.8s linear infinite;
+      margin: 0 auto 12px;
+    }
+
+    @keyframes spin {
+      to { transform: rotate(360deg); }
+    }
+
+    /* Modal */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.55);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      z-index: 1000;
+    }
+
+    .modal-backdrop.open {
+      display: flex;
+    }
+
+    .modal {
+      background: #fff;
+      width: 100%;
+      max-width: 540px;
+      border-radius: var(--radius);
+      box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.15);
+      max-height: 92vh;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+
+    .modal-header {
+      padding: 16px 20px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .modal-header h2 {
+      font-size: 1.15rem;
+      font-weight: 700;
+    }
+
+    .modal-close {
+      background: none;
+      border: none;
+      font-size: 1.5rem;
+      cursor: pointer;
+      color: var(--text-muted);
+      line-height: 1;
+    }
+
+    .modal-body {
+      padding: 20px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .form-group {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+
+    .form-group label {
+      font-size: 0.9rem;
+      font-weight: 600;
+      color: #334155;
+    }
+
+    .form-group label span.req {
+      color: var(--danger);
+    }
+
+    .form-group input,
+    .form-group select,
+    .form-group textarea {
+      font-family: inherit;
+      font-size: 0.95rem;
+      padding: 9px 12px;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      width: 100%;
+    }
+
+    .form-group textarea {
+      resize: vertical;
+      min-height: 84px;
+    }
+
+    .form-hint {
+      font-size: 0.8rem;
+      color: var(--text-muted);
+    }
+
+    .receive-preview-box {
+      background-color: #f5f3ff;
+      border: 1px solid #ddd6fe;
+      color: #5b21b6;
+      padding: 9px 12px;
+      border-radius: 8px;
+      font-weight: 700;
+      font-size: 0.95rem;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .current-file-box {
+      background: #f8fafc;
+      border: 1px solid var(--border);
+      padding: 8px 12px;
+      border-radius: 8px;
+      font-size: 0.85rem;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .modal-footer {
+      padding: 14px 20px;
+      border-top: 1px solid var(--border);
+      display: flex;
+      justify-content: flex-end;
+      gap: 10px;
+      background: #f8fafc;
+    }
+
+    /* Responsive */
+    @media (max-width: 900px) {
+      .doc-num-grid.three-cols {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    @media (max-width: 768px) {
+      .summary-grid {
+        grid-template-columns: repeat(2, 1fr);
+      }
+
+      .doc-num-grid {
+        grid-template-columns: 1fr;
+      }
+
+      .header-title h1 {
+        font-size: 1.15rem;
+      }
+
+      .toolbar {
+        flex-direction: column;
+        align-items: stretch;
+      }
+
+      .filter-group {
+        flex-direction: column;
+      }
+    }
+  </style>
+</head>
+<body>
+
+  <header>
+    <div class="header-inner">
+      <div class="header-title">
+        <h1>ทะเบียนหนังสือรับ สำนักส่งเสริมวิชาการและงานทะเบียน</h1>
+        <p>ระบบบันทึก ติดตาม และจัดการเอกสารหนังสือรับราชการ</p>
+      </div>
+      <button type="button" class="btn btn-primary" style="background:#ffffff; color:#1e3a8a;" onclick="openCreateModal()">
+        + ลงทะเบียนหนังสือรับใหม่
+      </button>
+    </div>
+  </header>
+
+  <!-- เมนูหลัก (กำหนด "เลขที่รับหนังสือ" เป็นเมนูแรก) -->
+  <nav class="nav-bar" aria-label="เมนูหลัก">
+    <div class="nav-inner">
+      <button type="button" id="tabReceiveNumbers" class="nav-tab active" onclick="switchMenu('receiveNumbers')">
+        เลขที่รับหนังสือ
+      </button>
+      <button type="button" id="tabRegister" class="nav-tab" onclick="switchMenu('register')">
+        ทะเบียนหนังสือรับ
+      </button>
+      <button type="button" id="tabDocNumbers" class="nav-tab" onclick="switchMenu('docNumbers')">
+        เลขที่หนังสือ
+      </button>
+    </div>
+  </nav>
+
+  <main class="container">
+    <!-- กล่องแจ้งเตือน -->
+    <div id="alertBox" class="alert" role="alert">
+      <div id="alertMessage"></div>
+      <button type="button" class="alert-close" onclick="hideAlert()" aria-label="ปิดแจ้งเตือน">&times;</button>
+    </div>
+
+    <!-- ========================================================= -->
+    <!-- มุมมองที่ 1 (เมนูแรก): เลขที่รับหนังสือ -->
+    <!-- ========================================================= -->
+    <div id="viewReceiveNumbers">
+      <section class="doc-num-grid three-cols" aria-label="สรุปเลขที่รับหนังสือ">
+        <div class="doc-num-card next-run">
+          <div>
+            <div class="doc-num-title">เลขที่รับถัดไป (แนะนำ)</div>
+            <div class="doc-num-meta" id="nextReceiveMeta">คำนวณจากลำดับรับล่าสุดประจำปี พ.ศ.</div>
+          </div>
+          <div class="doc-num-latest">
+            <span id="nextReceiveNo">-</span>
+            <button type="button" class="btn btn-sm btn-primary" style="background-color:#6d28d9;" onclick="openCreateModal()">
+              + ออกเลขรับ
+            </button>
+          </div>
+        </div>
+
+        <div class="doc-num-card">
+          <div>
+            <div class="doc-num-title">เลขที่รับล่าสุด — ทะเบียนหนังสือรับภายใน</div>
+            <div class="doc-num-meta" id="receiveInternalMeta">ยังไม่มีรายการรับภายใน</div>
+          </div>
+          <div class="doc-num-latest">
+            <span id="receiveInternalNo">-</span>
+            <button type="button" class="btn btn-sm btn-primary" onclick="openCreateModalWithType('ทะเบียนหนังสือรับภายใน')">
+              + รับภายใน
+            </button>
+          </div>
+        </div>
+
+        <div class="doc-num-card external">
+          <div>
+            <div class="doc-num-title">เลขที่รับล่าสุด — ทะเบียนหนังสือรับภายนอก</div>
+            <div class="doc-num-meta" id="receiveExternalMeta">ยังไม่มีรายการรับภายนอก</div>
+          </div>
+          <div class="doc-num-latest">
+            <span id="receiveExternalNo">-</span>
+            <button type="button" class="btn btn-sm btn-primary" style="background-color:#0f766e;" onclick="openCreateModalWithType('ทะเบียนหนังสือรับภายนอก')">
+              + รับภายนอก
+            </button>
+          </div>
+        </div>
+      </section>
+
+      <!-- แถบค้นหาและตัวกรองเลขที่รับหนังสือ -->
+      <section class="toolbar">
+        <div class="filter-group">
+          <input
+            type="text"
+            id="receiveSearchInput"
+            class="input-control search-input"
+            placeholder="ค้นหาเลขที่รับ, เลขที่หนังสือ, ชื่อผู้ส่ง หรือเรื่อง..."
+            oninput="renderReceiveNumbersTable()"
+          />
+          <select id="receiveTypeFilter" class="select-control" onchange="renderReceiveNumbersTable()">
+            <option value="">ทุกประเภทหนังสือรับ</option>
+            <option value="ทะเบียนหนังสือรับภายใน">ทะเบียนหนังสือรับภายใน</option>
+            <option value="ทะเบียนหนังสือรับภายนอก">ทะเบียนหนังสือรับภายนอก</option>
+          </select>
+        </div>
+        <button type="button" class="btn btn-secondary" onclick="loadRequests()">
+          รีเฟรชข้อมูล
+        </button>
+      </section>
+
+      <!-- ตารางทะเบียนคุมเลขที่รับหนังสือ -->
+      <section class="table-card">
+        <div id="receiveLoadingState" class="state-box">
+          <div class="spinner"></div>
+          <div>กำลังโหลดข้อมูลเลขที่รับหนังสือ...</div>
+        </div>
+
+        <div id="receiveEmptyState" class="state-box" style="display: none;">
+          <p style="font-size: 1.05rem; font-weight: 600; margin-bottom: 4px;">ไม่พบรายการเลขที่รับหนังสือ</p>
+          <p style="font-size: 0.9rem;">กดปุ่ม "+ ลงทะเบียนหนังสือรับใหม่" เพื่อเริ่มออกเลขที่รับหนังสือ</p>
+        </div>
+
+        <div id="receiveTableWrapper" class="table-responsive" style="display: none;">
+          <table>
+            <thead>
+              <tr>
+                <th>เลขที่รับหนังสือ</th>
+                <th>วันที่ / เวลารับ</th>
+                <th>เลขที่หนังสือ (ต้นเรื่อง)</th>
+                <th>ประเภทหนังสือ</th>
+                <th>ชื่อผู้ส่ง / หน่วยงาน</th>
+                <th>สถานะ</th>
+                <th>จัดการ</th>
+              </tr>
+            </thead>
+            <tbody id="receiveNumbersTableBody"></tbody>
+          </table>
+        </div>
+      </section>
+    </div>
+
+    <!-- ========================================================= -->
+    <!-- มุมมองที่ 2: ทะเบียนหนังสือรับ -->
+    <!-- ========================================================= -->
+    <div id="viewRegister" style="display: none;">
+      <!-- การ์ดสรุปจำนวนตามสถานะ -->
+      <section class="summary-grid" aria-label="สรุปจำนวนหนังสือรับ">
+        <div class="stat-card all" onclick="filterByCard('')">
+          <div class="stat-label">หนังสือรับทั้งหมด</div>
+          <div class="stat-value" id="countAll">0</div>
+        </div>
+        <div class="stat-card pending" onclick="filterByCard('รอดำเนินการ')">
+          <div class="stat-label">รอดำเนินการ</div>
+          <div class="stat-value" id="countPending">0</div>
+        </div>
+        <div class="stat-card progress" onclick="filterByCard('กำลังดำเนินการ')">
+          <div class="stat-label">กำลังดำเนินการ</div>
+          <div class="stat-value" id="countProgress">0</div>
+        </div>
+        <div class="stat-card done" onclick="filterByCard('เสร็จสิ้น')">
+          <div class="stat-label">เสร็จสิ้น</div>
+          <div class="stat-value" id="countDone">0</div>
+        </div>
+      </section>
+
+      <!-- แถบค้นหาและตัวกรอง -->
+      <section class="toolbar">
+        <div class="filter-group">
+          <input
+            type="text"
+            id="searchInput"
+            class="input-control search-input"
+            placeholder="ค้นหาจากเลขที่หนังสือ/รหัส หรือ ชื่อผู้ส่ง/ผู้ยื่น..."
+            oninput="renderTable()"
+          />
+          <select id="statusFilter" class="select-control" onchange="renderTable()">
+            <option value="">ทุกสถานะ</option>
+            <option value="รอดำเนินการ">รอดำเนินการ</option>
+            <option value="กำลังดำเนินการ">กำลังดำเนินการ</option>
+            <option value="เสร็จสิ้น">เสร็จสิ้น</option>
+          </select>
+        </div>
+        <button type="button" class="btn btn-secondary" onclick="loadRequests()">
+          รีเฟรชข้อมูล
+        </button>
+      </section>
+
+      <!-- ตารางแสดงข้อมูล -->
+      <section class="table-card">
+        <div id="loadingState" class="state-box">
+          <div class="spinner"></div>
+          <div>กำลังโหลดข้อมูลทะเบียนหนังสือรับ...</div>
+        </div>
+
+        <div id="emptyState" class="state-box" style="display: none;">
+          <p style="font-size: 1.05rem; font-weight: 600; margin-bottom: 4px;">ไม่พบรายการหนังสือรับ</p>
+          <p style="font-size: 0.9rem;">ลองเปลี่ยนคำค้นหา ตัวกรอง หรือกดปุ่ม "+ ลงทะเบียนหนังสือรับใหม่"</p>
+        </div>
+
+        <div id="tableWrapper" class="table-responsive" style="display: none;">
+          <table>
+            <thead>
+              <tr>
+                <th>วันที่ลงรับ</th>
+                <th>เลขทะเบียนรับ</th>
+                <th>เลขที่หนังสือ / รหัส</th>
+                <th>ชื่อเรื่อง / ผู้ส่ง</th>
+                <th>ประเภทหนังสือ</th>
+                <th>รายละเอียด</th>
+                <th>สถานะ</th>
+                <th>ไฟล์แนบ</th>
+                <th>จัดการ</th>
+              </tr>
+            </thead>
+            <tbody id="requestsTableBody"></tbody>
+          </table>
+        </div>
+      </section>
+    </div>
+
+    <!-- ========================================================= -->
+    <!-- มุมมองที่ 3: เลขที่หนังสือ -->
+    <!-- ========================================================= -->
+    <div id="viewDocNumbers" style="display: none;">
+      <!-- การ์ดเลขที่หนังสือล่าสุดแยกตามประเภท -->
+      <section class="doc-num-grid" aria-label="เลขที่หนังสือล่าสุด">
+        <div class="doc-num-card">
+          <div>
+            <div class="doc-num-title">เลขที่ล่าสุด — ทะเบียนหนังสือรับภายใน</div>
+            <div class="doc-num-meta" id="internalLatestMeta">ยังไม่มีรายการในระบบ</div>
+          </div>
+          <div class="doc-num-latest">
+            <span id="internalLatestCode">-</span>
+            <button type="button" class="btn btn-sm btn-primary" onclick="openCreateModalWithType('ทะเบียนหนังสือรับภายใน')">
+              + ออกเลขภายใน
+            </button>
+          </div>
+        </div>
+
+        <div class="doc-num-card external">
+          <div>
+            <div class="doc-num-title">เลขที่ล่าสุด — ทะเบียนหนังสือรับภายนอก</div>
+            <div class="doc-num-meta" id="externalLatestMeta">ยังไม่มีรายการในระบบ</div>
+          </div>
+          <div class="doc-num-latest">
+            <span id="externalLatestCode">-</span>
+            <button type="button" class="btn btn-sm btn-primary" style="background-color:#0f766e;" onclick="openCreateModalWithType('ทะเบียนหนังสือรับภายนอก')">
+              + ออกเลขภายนอก
+            </button>
+          </div>
+        </div>
+      </section>
+
+      <!-- แถบค้นหาและกรองเลขที่หนังสือ -->
+      <section class="toolbar">
+        <div class="filter-group">
+          <input
+            type="text"
+            id="docNumSearchInput"
+            class="input-control search-input"
+            placeholder="ค้นหาเลขที่หนังสือ, ชื่อผู้ส่ง หรือรายละเอียด..."
+            oninput="renderDocNumbersTable()"
+          />
+          <select id="docNumTypeFilter" class="select-control" onchange="renderDocNumbersTable()">
+            <option value="">ทุกประเภทหนังสือ</option>
+            <option value="ทะเบียนหนังสือรับภายใน">ทะเบียนหนังสือรับภายใน</option>
+            <option value="ทะเบียนหนังสือรับภายนอก">ทะเบียนหนังสือรับภายนอก</option>
+          </select>
+        </div>
+        <button type="button" class="btn btn-secondary" onclick="loadRequests()">
+          รีเฟรชข้อมูล
+        </button>
+      </section>
+
+      <!-- ตารางสารบัญเลขที่หนังสือ -->
+      <section class="table-card">
+        <div id="docNumEmptyState" class="state-box" style="display: none;">
+          <p style="font-size: 1.05rem; font-weight: 600; margin-bottom: 4px;">ไม่พบรายการเลขที่หนังสือ</p>
+          <p style="font-size: 0.9rem;">ลองเปลี่ยนคำค้นหาหรือประเภทหนังสือ</p>
+        </div>
+
+        <div id="docNumTableWrapper" class="table-responsive">
+          <table>
+            <thead>
+              <tr>
+                <th>ลำดับ</th>
+                <th>เลขที่หนังสือ</th>
+                <th>ประเภทหนังสือ</th>
+                <th>วันที่ออกเลข / ลงรับ</th>
+                <th>ชื่อเรื่อง / ผู้ส่ง</th>
+                <th>สถานะ</th>
+                <th>จัดการ</th>
+              </tr>
+            </thead>
+            <tbody id="docNumbersTableBody"></tbody>
+          </table>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <!-- Modal เพิ่ม / แก้ไขข้อมูล -->
+  <div id="formModal" class="modal-backdrop" onclick="handleBackdropClick(event)">
+    <div class="modal" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+      <div class="modal-header">
+        <h2 id="modalTitle">ลงทะเบียนหนังสือรับใหม่</h2>
+        <button type="button" class="modal-close" onclick="closeModal()">&times;</button>
+      </div>
+
+      <form id="requestForm" onsubmit="handleFormSubmit(event)">
+        <div class="modal-body">
+          <input type="hidden" id="editId" />
+          <input type="hidden" id="existingFilePath" />
+
+          <!-- ช่องเลขทะเบียนรับหนังสือ (อยู่ก่อน เลขที่หนังสือ / รหัสอ้างอิง *) -->
+          <div class="form-group">
+            <label for="receiveNoInput">เลขทะเบียนรับหนังสือ</label>
+            <input
+              type="text"
+              id="receiveNoInput"
+              readonly
+              style="background-color: #f5f3ff; color: #5b21b6; font-weight: 700; border-color: #ddd6fe;"
+            />
+            <span class="form-hint">ระบบออกเลขทะเบียนรับหนังสือให้อัตโนมัติตามลำดับการลงรับประจำปี พ.ศ.</span>
+          </div>
+
+          <div class="form-group">
+            <label for="studentCode">เลขที่หนังสือ / รหัสอ้างอิง <span class="req">*</span></label>
+            <input
+              type="text"
+              id="studentCode"
+              required
+              placeholder="เช่น อว 0601/123 หรือ 6601001"
+            />
+            <span class="form-hint" id="latestCodeHint">ใช้เป็นชื่อไฟล์ PDF อัตโนมัติหากมีการแนบไฟล์</span>
+          </div>
+
+          <div class="form-group">
+            <label for="studentName">ชื่อผู้ส่ง / หน่วยงาน / ผู้ยื่นคำร้อง <span class="req">*</span></label>
+            <input
+              type="text"
+              id="studentName"
+              required
+              placeholder="ระบุชื่อบุคคลหรือหน่วยงานเจ้าของเรื่อง"
+            />
+          </div>
+
+          <div class="form-group">
+            <label for="requestType">ประเภททะเบียนหนังสือรับ <span class="req">*</span></label>
+            <select id="requestType" required onchange="updateFormCodeHint()">
+              <option value="ทะเบียนหนังสือรับภายใน">ทะเบียนหนังสือรับภายใน</option>
+              <option value="ทะเบียนหนังสือรับภายนอก">ทะเบียนหนังสือรับภายนอก</option>
+            </select>
+          </div>
+
+          <div class="form-group">
+            <label for="detail">รายละเอียด / เรื่อง</label>
+            <textarea
+              id="detail"
+              placeholder="ระบุสาระสำคัญของหนังสือหรือรายละเอียดเพิ่มเติม..."
+            ></textarea>
+          </div>
+
+          <div class="form-group">
+            <label for="status">สถานะการดำเนินการ <span class="req">*</span></label>
+            <select id="status" required>
+              <option value="รอดำเนินการ">รอดำเนินการ</option>
+              <option value="กำลังดำเนินการ">กำลังดำเนินการ</option>
+              <option value="เสร็จสิ้น">เสร็จสิ้น</option>
+            </select>
+          </div>
+
+          <div class="form-group">
+            <label for="pdfFile">แนบไฟล์เอกสาร (PDF เท่านั้น ไม่เกิน 5 MB)</label>
+            <input type="file" id="pdfFile" accept="application/pdf,.pdf" />
+            <span class="form-hint">ระบบจะตั้งชื่อไฟล์ใหม่เป็น "เลขที่หนังสือ.pdf" อัตโนมัติ (ไม่บังคับแนบ)</span>
+
+            <div id="currentFileBox" class="current-file-box" style="display: none; margin-top: 6px;">
+              <span>มีไฟล์เดิมแนบอยู่แล้ว (หากเลือกไฟล์ใหม่ ระบบจะลบไฟล์เดิมออก)</span>
+              <a id="currentFileLink" href="#" target="_blank" rel="noopener noreferrer" class="btn btn-sm btn-file">เปิดไฟล์เดิม</a>
+            </div>
+          </div>
+        </div>
+
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary" id="cancelBtn" onclick="closeModal()">ยกเลิก</button>
+          <button type="submit" class="btn btn-primary" id="saveBtn">บันทึกข้อมูล</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <script>
+    // =========================================================================
+    // ตั้งค่าการเชื่อมต่อ Supabase (กรุณาใส่ค่าจริงของโปรเจกต์คุณด้านล่างนี้)
+    // =========================================================================
+    const SUPABASE_URL = 'https://fsnsgdfreyexnxyiakcj.supabase.co';
+    const SUPABASE_KEY = 'sb_publishable_MwOLJWjHcxSP5ZdYyIhgGQ_7SdxUpmV';
+    // =========================================================================
+
+    const TABLE_NAME = 'requests';
+    const BUCKET_NAME = 'attachments';
+    const MAX_FILE_SIZE = 5 * 1024 * 1024; // 5 MB
+
+    let supabaseClient = null;
+    let allRequests = [];
+    let currentMenu = 'receiveNumbers';
+
+    // ตรวจสอบการตั้งค่า URL เบื้องต้น
+    function initSupabase() {
+      if (!SUPABASE_URL || !SUPABASE_URL.startsWith('https://')) {
+        showAlert(
+          'การตั้งค่าไม่ถูกต้อง: กรุณาระบุค่า SUPABASE_URL ที่ขึ้นต้นด้วย https:// ที่ด้านบนของไฟล์ index.html',
+          'error'
+        );
+        return false;
+      }
+      if (!SUPABASE_KEY || !SUPABASE_KEY.trim()) {
+        showAlert('การตั้งค่าไม่ถูกต้อง: กรุณาระบุค่า SUPABASE_KEY ที่ด้านบนของไฟล์ index.html', 'error');
+        return false;
+      }
+
+      supabaseClient = window.supabase.createClient(SUPABASE_URL.trim(), SUPABASE_KEY.trim());
+      return true;
+    }
+
+    // สลับเมนูระหว่าง "เลขที่รับหนังสือ", "ทะเบียนหนังสือรับ" และ "เลขที่หนังสือ"
+    function switchMenu(menuName) {
+      currentMenu = menuName;
+      const tabReceiveNumbers = document.getElementById('tabReceiveNumbers');
+      const tabRegister = document.getElementById('tabRegister');
+      const tabDocNumbers = document.getElementById('tabDocNumbers');
+
+      const viewReceiveNumbers = document.getElementById('viewReceiveNumbers');
+      const viewRegister = document.getElementById('viewRegister');
+      const viewDocNumbers = document.getElementById('viewDocNumbers');
+
+      tabReceiveNumbers.classList.remove('active');
+      tabRegister.classList.remove('active');
+      tabDocNumbers.classList.remove('active');
+
+      viewReceiveNumbers.style.display = 'none';
+      viewRegister.style.display = 'none';
+      viewDocNumbers.style.display = 'none';
+
+      if (menuName === 'receiveNumbers') {
+        tabReceiveNumbers.classList.add('active');
+        viewReceiveNumbers.style.display = 'block';
+        renderReceiveNumbersView();
+      } else if (menuName === 'docNumbers') {
+        tabDocNumbers.classList.add('active');
+        viewDocNumbers.style.display = 'block';
+        renderDocNumbersView();
+      } else {
+        tabRegister.classList.add('active');
+        viewRegister.style.display = 'block';
+        renderTable();
+      }
+    }
+
+    // แสดงแจ้งเตือน
+    function showAlert(message, type = 'error') {
+      const box = document.getElementById('alertBox');
+      const msg = document.getElementById('alertMessage');
+      box.className = `alert alert-${type} show`;
+      msg.textContent = message;
+    }
+
+    function hideAlert() {
+      document.getElementById('alertBox').classList.remove('show');
+    }
+
+    // ฟอร์แมตวันที่แบบไทย
+    function formatThaiDate(dateString) {
+      if (!dateString) return '-';
+      const date = new Date(dateString);
+      if (isNaN(date.getTime())) return dateString;
+      return date.toLocaleDateString('th-TH', {
+        year: 'numeric',
+        month: 'short',
+        day: 'numeric',
+        hour: '2-digit',
+        minute: '2-digit'
+      }) + ' น.';
+    }
+
+    // คำนวณเลขทะเบียนรับถัดไปของปี พ.ศ. ปัจจุบัน
+    function getNextReceiveNumber() {
+      const currentThaiYear = new Date().getFullYear() + 543;
+      const countThisYear = allRequests.filter(item => {
+        if (!item.created_at) return false;
+        const d = new Date(item.created_at);
+        return !isNaN(d.getTime()) && d.getFullYear() + 543 === currentThaiYear;
+      }).length;
+      const nextSeq = String(countThisYear + 1).padStart(4, '0');
+      return `รับที่ ${nextSeq}/${currentThaiYear}`;
+    }
+
+    // สร้างเลขที่รับหนังสือตามลำดับเวลาเก่า->ใหม่ (เช่น รับที่ 0001/2569)
+    function attachReceiveNumbers(requestsDesc) {
+      const asc = [...requestsDesc].sort((a, b) => new Date(a.created_at) - new Date(b.created_at));
+      const yearCounters = {};
+      const mapById = new Map();
+
+      asc.forEach(item => {
+        const d = item.created_at ? new Date(item.created_at) : new Date();
+        const thaiYear = isNaN(d.getTime()) ? new Date().getFullYear() + 543 : d.getFullYear() + 543;
+        yearCounters[thaiYear] = (yearCounters[thaiYear] || 0) + 1;
+        const seq = String(yearCounters[thaiYear]).padStart(4, '0');
+        mapById.set(item.id, `รับที่ ${seq}/${thaiYear}`);
+      });
+
+      return requestsDesc.map(item => ({
+        ...item,
+        receive_no: mapById.get(item.id) || '-'
+      }));
+    }
+
+    // แปลงเลขที่หนังสือให้ปลอดภัยสำหรับใช้เป็นชื่อไฟล์ใน Storage
+    function buildSafePdfFilename(docCode) {
+      let clean = String(docCode || '')
+        .trim()
+        .replace(/\//g, '_')
+        .replace(/\s+/g, '_')
+        .replace(/[^a-zA-Z0-9._-]/g, '');
+
+      if (!clean) {
+        clean = `doc_${Date.now()}`;
+      }
+      return `${clean}.pdf`;
+    }
+
+    // ดึงข้อมูลทั้งหมดจาก Supabase
+    async function loadRequests() {
+      if (!supabaseClient) return;
+
+      const loadingEl = document.getElementById('loadingState');
+      const emptyEl = document.getElementById('emptyState');
+      const tableWrapper = document.getElementById('tableWrapper');
+
+      const receiveLoadingEl = document.getElementById('receiveLoadingState');
+      const receiveEmptyEl = document.getElementById('receiveEmptyState');
+      const receiveTableWrapper = document.getElementById('receiveTableWrapper');
+
+      loadingEl.style.display = 'block';
+      emptyEl.style.display = 'none';
+      tableWrapper.style.display = 'none';
+
+      receiveLoadingEl.style.display = 'block';
+      receiveEmptyEl.style.display = 'none';
+      receiveTableWrapper.style.display = 'none';
+
+      try {
+        const { data, error } = await supabaseClient
+          .from(TABLE_NAME)
+          .select('*')
+          .order('created_at', { ascending: false });
+
+        if (error) {
+          throw error;
+        }
+
+        allRequests = attachReceiveNumbers(data || []);
+        updateSummaryCards();
+        renderReceiveNumbersView();
+        renderTable();
+        renderDocNumbersView();
+      } catch (err) {
+        loadingEl.style.display = 'none';
+        receiveLoadingEl.style.display = 'none';
+        showAlert(`เกิดข้อผิดพลาดในการโหลดข้อมูล: ${err.message || JSON.stringify(err)}`, 'error');
+      }
+    }
+
+    // อัปเดตการ์ดสรุปจำนวน
+    function updateSummaryCards() {
+      const total = allRequests.length;
+      const pending = allRequests.filter(r => r.status === 'รอดำเนินการ').length;
+      const progress = allRequests.filter(r => r.status === 'กำลังดำเนินการ').length;
+      const done = allRequests.filter(r => r.status === 'เสร็จสิ้น').length;
+
+      document.getElementById('countAll').textContent = total;
+      document.getElementById('countPending').textContent = pending;
+      document.getElementById('countProgress').textContent = progress;
+      document.getElementById('countDone').textContent = done;
+    }
+
+    // กรองจากการคลิกการ์ดด้านบน
+    function filterByCard(statusValue) {
+      document.getElementById('statusFilter').value = statusValue;
+      renderTable();
+    }
+
+    // สร้างป้ายสีตามสถานะ
+    function getStatusBadgeHtml(status) {
+      if (status === 'รอดำเนินการ') {
+        return `<span class="badge badge-pending">รอดำเนินการ</span>`;
+      }
+      if (status === 'กำลังดำเนินการ') {
+        return `<span class="badge badge-progress">กำลังดำเนินการ</span>`;
+      }
+      if (status === 'เสร็จสิ้น') {
+        return `<span class="badge badge-done">เสร็จสิ้น</span>`;
+      }
+      return `<span class="badge badge-type">${escapeHtml(status || '-')}</span>`;
+    }
+
+    // ป้องกัน XSS
+    function escapeHtml(str) {
+      if (str === null || str === undefined) return '';
+      return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#039;');
+    }
+
+    // =========================================================================
+    // มุมมองที่ 1: เลขที่รับหนังสือ (เมนูแรก)
+    // =========================================================================
+    function renderReceiveNumbersView() {
+      const currentThaiYear = new Date().getFullYear() + 543;
+      const countThisYear = allRequests.filter(item => {
+        if (!item.created_at) return false;
+        const d = new Date(item.created_at);
+        return !isNaN(d.getTime()) && d.getFullYear() + 543 === currentThaiYear;
+      }).length;
+
+      document.getElementById('nextReceiveNo').textContent = getNextReceiveNumber();
+      document.getElementById('nextReceiveMeta').textContent = `ปี พ.ศ. ${currentThaiYear} ลงรับแล้ว ${countThisYear} รายการ`;
+
+      const latestInternal = allRequests.find(r => r.request_type === 'ทะเบียนหนังสือรับภายใน');
+      const latestExternal = allRequests.find(r => r.request_type === 'ทะเบียนหนังสือรับภายนอก');
+
+      document.getElementById('receiveInternalNo').textContent = latestInternal ? latestInternal.receive_no : 'ยังไม่มีเลขรับ';
+      document.getElementById('receiveInternalMeta').textContent = latestInternal
+        ? `${formatThaiDate(latestInternal.created_at)} • เลขที่หนังสือ ${latestInternal.student_code}`
+        : 'ยังไม่มีรายการรับภายในในระบบ';
+
+      document.getElementById('receiveExternalNo').textContent = latestExternal ? latestExternal.receive_no : 'ยังไม่มีเลขรับ';
+      document.getElementById('receiveExternalMeta').textContent = latestExternal
+        ? `${formatThaiDate(latestExternal.created_at)} • เลขที่หนังสือ ${latestExternal.student_code}`
+        : 'ยังไม่มีรายการรับภายนอกในระบบ';
+
+      renderReceiveNumbersTable();
+    }
+
+    function renderReceiveNumbersTable() {
+      const loadingEl = document.getElementById('receiveLoadingState');
+      const emptyEl = document.getElementById('receiveEmptyState');
+      const tableWrapper = document.getElementById('receiveTableWrapper');
+      const tbody = document.getElementById('receiveNumbersTableBody');
+
+      loadingEl.style.display = 'none';
+
+      const keyword = document.getElementById('receiveSearchInput').value.trim().toLowerCase();
+      const typeFilter = document.getElementById('receiveTypeFilter').value;
+
+      const filtered = allRequests.filter(item => {
+        const matchType = !typeFilter || item.request_type === typeFilter;
+        const recNo = (item.receive_no || '').toLowerCase();
+        const code = (item.student_code || '').toLowerCase();
+        const name = (item.student_name || '').toLowerCase();
+        const detail = (item.detail || '').toLowerCase();
+        const matchKeyword =
+          !keyword ||
+          recNo.includes(keyword) ||
+          code.includes(keyword) ||
+          name.includes(keyword) ||
+          detail.includes(keyword);
+        return matchType && matchKeyword;
+      });
+
+      if (filtered.length === 0) {
+        tableWrapper.style.display = 'none';
+        emptyEl.style.display = 'block';
+        return;
+      }
+
+      emptyEl.style.display = 'none';
+      tableWrapper.style.display = 'block';
+
+      tbody.innerHTML = filtered.map(item => {
+        return `
+          <tr>
+            <td><span class="receive-no-pill">${escapeHtml(item.receive_no)}</span></td>
+            <td style="white-space: nowrap;">${formatThaiDate(item.created_at)}</td>
+            <td style="font-weight: 600;">${escapeHtml(item.student_code)}</td>
+            <td><span class="badge badge-type">${escapeHtml(item.request_type)}</span></td>
+            <td>${escapeHtml(item.student_name)}</td>
+            <td>${getStatusBadgeHtml(item.status)}</td>
+            <td>
+              <div class="actions-cell">
+                <button type="button" class="btn btn-sm btn-secondary" onclick="copyDocCode('${escapeHtml(item.receive_no)}', 'เลขที่รับหนังสือ')">คัดลอกเลขรับ</button>
+                <button type="button" class="btn btn-sm btn-edit" onclick="openEditModal('${item.id}')">แก้ไข</button>
+              </div>
+            </td>
+          </tr>
+        `;
+      }).join('');
+    }
+
+    // =========================================================================
+    // มุมมองที่ 2: ทะเบียนหนังสือรับ
+    // =========================================================================
+    function renderTable() {
+      const loadingEl = document.getElementById('loadingState');
+      const emptyEl = document.getElementById('emptyState');
+      const tableWrapper = document.getElementById('tableWrapper');
+      const tbody = document.getElementById('requestsTableBody');
+
+      loadingEl.style.display = 'none';
+
+      const keyword = document.getElementById('searchInput').value.trim().toLowerCase();
+      const statusFilter = document.getElementById('statusFilter').value;
+
+      const filtered = allRequests.filter(item => {
+        const matchStatus = !statusFilter || item.status === statusFilter;
+        const recNo = (item.receive_no || '').toLowerCase();
+        const code = (item.student_code || '').toLowerCase();
+        const name = (item.student_name || '').toLowerCase();
+        const matchKeyword = !keyword || recNo.includes(keyword) || code.includes(keyword) || name.includes(keyword);
+        return matchStatus && matchKeyword;
+      });
+
+      if (filtered.length === 0) {
+        tableWrapper.style.display = 'none';
+        emptyEl.style.display = 'block';
+        return;
+      }
+
+      emptyEl.style.display = 'none';
+      tableWrapper.style.display = 'block';
+
+      tbody.innerHTML = filtered.map(item => {
+        let fileHtml = '<span style="color: var(--text-muted); font-size: 0.85rem;">ไม่มีไฟล์</span>';
+        if (item.file_path) {
+          const { data: urlData } = supabaseClient.storage
+            .from(BUCKET_NAME)
+            .getPublicUrl(item.file_path);
+          const publicUrl = urlData?.publicUrl || '#';
+          fileHtml = `<a href="${escapeHtml(publicUrl)}" target="_blank" rel="noopener noreferrer" class="btn btn-sm btn-file">เปิดไฟล์</a>`;
+        }
+
+        return `
+          <tr>
+            <td style="white-space: nowrap;">${formatThaiDate(item.created_at)}</td>
+            <td><span class="receive-no-pill">${escapeHtml(item.receive_no)}</span></td>
+            <td style="font-weight: 600;">${escapeHtml(item.student_code)}</td>
+            <td>${escapeHtml(item.student_name)}</td>
+            <td><span class="badge badge-type">${escapeHtml(item.request_type)}</span></td>
+            <td class="detail-cell">${escapeHtml(item.detail || '-')}</td>
+            <td>${getStatusBadgeHtml(item.status)}</td>
+            <td>${fileHtml}</td>
+            <td>
+              <div class="actions-cell">
+                <button type="button" class="btn btn-sm btn-edit" onclick="openEditModal('${item.id}')">แก้ไข</button>
+                <button type="button" class="btn btn-sm btn-delete" onclick="deleteRequest('${item.id}')">ลบ</button>
+              </div>
+            </td>
+          </tr>
+        `;
+      }).join('');
+    }
+
+    // =========================================================================
+    // มุมมองที่ 3: เลขที่หนังสือ
+    // =========================================================================
+    function renderDocNumbersView() {
+      const latestInternal = allRequests.find(r => r.request_type === 'ทะเบียนหนังสือรับภายใน');
+      const latestExternal = allRequests.find(r => r.request_type === 'ทะเบียนหนังสือรับภายนอก');
+
+      document.getElementById('internalLatestCode').textContent = latestInternal ? latestInternal.student_code : 'ยังไม่มีเลขที่';
+      document.getElementById('internalLatestMeta').textContent = latestInternal
+        ? `ออกเมื่อ ${formatThaiDate(latestInternal.created_at)} • ${latestInternal.student_name}`
+        : 'ยังไม่มีรายการทะเบียนหนังสือรับภายในในระบบ';
+
+      document.getElementById('externalLatestCode').textContent = latestExternal ? latestExternal.student_code : 'ยังไม่มีเลขที่';
+      document.getElementById('externalLatestMeta').textContent = latestExternal
+        ? `ออกเมื่อ ${formatThaiDate(latestExternal.created_at)} • ${latestExternal.student_name}`
+        : 'ยังไม่มีรายการทะเบียนหนังสือรับภายนอกในระบบ';
+
+      renderDocNumbersTable();
+    }
+
+    function renderDocNumbersTable() {
+      const emptyEl = document.getElementById('docNumEmptyState');
+      const tableWrapper = document.getElementById('docNumTableWrapper');
+      const tbody = document.getElementById('docNumbersTableBody');
+
+      const keyword = document.getElementById('docNumSearchInput').value.trim().toLowerCase();
+      const typeFilter = document.getElementById('docNumTypeFilter').value;
+
+      const filtered = allRequests.filter(item => {
+        const matchType = !typeFilter || item.request_type === typeFilter;
+        const code = (item.student_code || '').toLowerCase();
+        const name = (item.student_name || '').toLowerCase();
+        const detail = (item.detail || '').toLowerCase();
+        const matchKeyword = !keyword || code.includes(keyword) || name.includes(keyword) || detail.includes(keyword);
+        return matchType && matchKeyword;
+      });
+
+      if (filtered.length === 0) {
+        tableWrapper.style.display = 'none';
+        emptyEl.style.display = 'block';
+        return;
+      }
+
+      emptyEl.style.display = 'none';
+      tableWrapper.style.display = 'block';
+
+      tbody.innerHTML = filtered.map((item, idx) => {
+        return `
+          <tr>
+            <td>${filtered.length - idx}</td>
+            <td style="font-weight: 700; color: var(--primary);">${escapeHtml(item.student_code)}</td>
+            <td><span class="badge badge-type">${escapeHtml(item.request_type)}</span></td>
+            <td style="white-space: nowrap;">${formatThaiDate(item.created_at)}</td>
+            <td>${escapeHtml(item.student_name)}</td>
+            <td>${getStatusBadgeHtml(item.status)}</td>
+            <td>
+              <div class="actions-cell">
+                <button type="button" class="btn btn-sm btn-secondary" onclick="copyDocCode('${escapeHtml(item.student_code)}', 'เลขที่หนังสือ')">คัดลอกเลขที่</button>
+                <button type="button" class="btn btn-sm btn-edit" onclick="openEditModal('${item.id}')">แก้ไข</button>
+              </div>
+            </td>
+          </tr>
+        `;
+      }).join('');
+    }
+
+    function copyDocCode(code, label = 'เลขที่หนังสือ') {
+      if (navigator.clipboard && window.isSecureContext) {
+        navigator.clipboard.writeText(code).then(() => {
+          showAlert(`คัดลอก${label} "${code}" เรียบร้อยแล้ว`, 'success');
+        });
+      } else {
+        showAlert(`${label}: ${code}`, 'success');
+      }
+    }
+
+    // แสดงคำแนะนำเลขที่ล่าสุดในฟอร์มตามประเภทที่เลือก
+    function updateFormCodeHint() {
+      const selectedType = document.getElementById('requestType').value;
+      const latest = allRequests.find(r => r.request_type === selectedType);
+      const hintEl = document.getElementById('latestCodeHint');
+      if (latest) {
+        hintEl.textContent = `เลขที่ล่าสุดของ${selectedType}: ${latest.student_code} (ใช้เป็นชื่อไฟล์ PDF อัตโนมัติ)`;
+      } else {
+        hintEl.textContent = 'ใช้เป็นชื่อไฟล์ PDF อัตโนมัติหากมีการแนบไฟล์';
+      }
+    }
+
+    // เปิด Modal เพิ่มรายการใหม่
+    function openCreateModal() {
+      hideAlert();
+      document.getElementById('requestForm').reset();
+      document.getElementById('editId').value = '';
+      document.getElementById('existingFilePath').value = '';
+      document.getElementById('receiveNoInput').value = getNextReceiveNumber();
+      document.getElementById('modalTitle').textContent = 'ลงทะเบียนหนังสือรับใหม่';
+      document.getElementById('currentFileBox').style.display = 'none';
+      updateFormCodeHint();
+      document.getElementById('formModal').classList.add('open');
+    }
+
+    // เปิด Modal พร้อมเลือกประเภทหนังสือล่วงหน้า
+    function openCreateModalWithType(requestType) {
+      openCreateModal();
+      document.getElementById('requestType').value = requestType;
+      updateFormCodeHint();
+    }
+
+    // เปิด Modal แก้ไขรายการ
+    function openEditModal(id) {
+      hideAlert();
+      const item = allRequests.find(r => String(r.id) === String(id));
+      if (!item) return;
+
+      document.getElementById('requestForm').reset();
+      document.getElementById('editId').value = item.id;
+      document.getElementById('existingFilePath').value = item.file_path || '';
+      document.getElementById('receiveNoInput').value = item.receive_no || '-';
+      document.getElementById('studentCode').value = item.student_code || '';
+      document.getElementById('studentName').value = item.student_name || '';
+      document.getElementById('requestType').value = item.request_type || 'ทะเบียนหนังสือรับภายใน';
+      document.getElementById('detail').value = item.detail || '';
+      document.getElementById('status').value = item.status || 'รอดำเนินการ';
+      document.getElementById('modalTitle').textContent = 'แก้ไขข้อมูลหนังสือรับ';
+      updateFormCodeHint();
+
+      const currentFileBox = document.getElementById('currentFileBox');
+      if (item.file_path) {
+        const { data } = supabaseClient.storage.from(BUCKET_NAME).getPublicUrl(item.file_path);
+        document.getElementById('currentFileLink').href = data?.publicUrl || '#';
+        currentFileBox.style.display = 'flex';
+      } else {
+        currentFileBox.style.display = 'none';
+      }
+
+      document.getElementById('formModal').classList.add('open');
+    }
+
+    function closeModal() {
+      const saveBtn = document.getElementById('saveBtn');
+      if (saveBtn.disabled) return;
+      document.getElementById('formModal').classList.remove('open');
+    }
+
+    function handleBackdropClick(e) {
+      if (e.target.id === 'formModal') {
+        closeModal();
+      }
+    }
+
+    // ตรวจสอบไฟล์ PDF และขนาด
+    function validatePdfFile(file) {
+      if (!file) return null;
+      const isPdfMime = file.type === 'application/pdf';
+      const isPdfExt = file.name.toLowerCase().endsWith('.pdf');
+      if (!isPdfMime && !isPdfExt) {
+        return 'กรุณาแนบไฟล์นามสกุล .pdf เท่านั้น';
+      }
+      if (file.size > MAX_FILE_SIZE) {
+        return 'ขนาดไฟล์เกิน 5 MB กรุณาเลือกไฟล์ที่มีขนาดไม่เกิน 5 MB';
+      }
+      return null;
+    }
+
+    // บันทึกข้อมูล (สร้างใหม่ หรือ แก้ไข)
+    async function handleFormSubmit(event) {
+      event.preventDefault();
+      hideAlert();
+
+      if (!supabaseClient) {
+        showAlert('ยังไม่ได้เชื่อมต่อ Supabase กรุณาตรวจสอบการตั้งค่า', 'error');
+        return;
+      }
+
+      const editId = document.getElementById('editId').value;
+      const oldFilePath = document.getElementById('existingFilePath').value;
+      const studentCode = document.getElementById('studentCode').value.trim();
+      const studentName = document.getElementById('studentName').value.trim();
+      const requestType = document.getElementById('requestType').value;
+      const detail = document.getElementById('detail').value.trim();
+      const status = document.getElementById('status').value;
+      const fileInput = document.getElementById('pdfFile');
+      const selectedFile = fileInput.files[0];
+
+      if (selectedFile) {
+        const fileError = validatePdfFile(selectedFile);
+        if (fileError) {
+          showAlert(fileError, 'error');
+          return;
+        }
+      }
+
+      const saveBtn = document.getElementById('saveBtn');
+      const cancelBtn = document.getElementById('cancelBtn');
+      const originalBtnText = saveBtn.textContent;
+
+      saveBtn.disabled = true;
+      cancelBtn.disabled = true;
+      saveBtn.textContent = selectedFile ? 'กำลังอัปโหลดไฟล์และบันทึก...' : 'กำลังบันทึก...';
+
+      try {
+        let finalFilePath = oldFilePath || null;
+
+        if (selectedFile) {
+          const newFileName = buildSafePdfFilename(studentCode);
+
+          const { data: uploadData, error: uploadError } = await supabaseClient.storage
+            .from(BUCKET_NAME)
+            .upload(newFileName, selectedFile, {
+              contentType: 'application/pdf',
+              upsert: true
+            });
+
+          if (uploadError) {
+            throw new Error(`อัปโหลดไฟล์ไม่สำเร็จ: ${uploadError.message}`);
+          }
+
+          finalFilePath = uploadData.path;
+
+          if (editId && oldFilePath && oldFilePath !== finalFilePath) {
+            const { error: removeOldError } = await supabaseClient.storage
+              .from(BUCKET_NAME)
+              .remove([oldFilePath]);
+
+            if (removeOldError) {
+              console.warn('ไม่สามารถลบไฟล์เก่าได้:', removeOldError.message);
+            }
+          }
+        }
+
+        const payload = {
+          student_code: studentCode,
+          student_name: studentName,
+          request_type: requestType,
+          detail: detail,
+          status: status,
+          file_path: finalFilePath
+        };
+
+        if (editId) {
+          const { error: updateError } = await supabaseClient
+            .from(TABLE_NAME)
+            .update(payload)
+            .eq('id', editId);
+
+          if (updateError) {
+            throw new Error(`แก้ไขข้อมูลไม่สำเร็จ: ${updateError.message}`);
+          }
+          showAlert('แก้ไขข้อมูลหนังสือรับเรียบร้อยแล้ว', 'success');
+        } else {
+          const { error: insertError } = await supabaseClient
+            .from(TABLE_NAME)
+            .insert([payload]);
+
+          if (insertError) {
+            throw new Error(`บันทึกข้อมูลไม่สำเร็จ: ${insertError.message}`);
+          }
+          showAlert('ลงทะเบียนหนังสือรับใหม่เรียบร้อยแล้ว', 'success');
+        }
+
+        saveBtn.disabled = false;
+        cancelBtn.disabled = false;
+        saveBtn.textContent = originalBtnText;
+        closeModal();
+        await loadRequests();
+      } catch (err) {
+        saveBtn.disabled = false;
+        cancelBtn.disabled = false;
+        saveBtn.textContent = originalBtnText;
+        showAlert(`เกิดข้อผิดพลาด: ${err.message}`, 'error');
+      }
+    }
+
+    // ลบข้อมูลหนังสือรับและไฟล์แนบ
+    async function deleteRequest(id) {
+      const item = allRequests.find(r => String(r.id) === String(id));
+      if (!item) return;
+
+      const confirmed = window.confirm(
+        `ยืนยันการลบหนังสือรับเลขที่ "${item.student_code}" (${item.student_name}) หรือไม่?\n* หากมีไฟล์แนบ ระบบจะลบไฟล์ออกจากคลังจัดเก็บด้วย`
+      );
+      if (!confirmed) return;
+
+      hideAlert();
+
+      try {
+        if (item.file_path) {
+          const { error: storageError } = await supabaseClient.storage
+            .from(BUCKET_NAME)
+            .remove([item.file_path]);
+
+          if (storageError) {
+            throw new Error(`ลบไฟล์แนบใน Storage ไม่สำเร็จ: ${storageError.message}`);
+          }
+        }
+
+        const { error: dbError } = await supabaseClient
+          .from(TABLE_NAME)
+          .delete()
+          .eq('id', id);
+
+        if (dbError) {
+          throw new Error(`ลบข้อมูลในฐานข้อมูลไม่สำเร็จ: ${dbError.message}`);
+        }
+
+        showAlert('ลบข้อมูลหนังสือรับเรียบร้อยแล้ว', 'success');
+        await loadRequests();
+      } catch (err) {
+        showAlert(`เกิดข้อผิดพลาดในการลบ: ${err.message}`, 'error');
+      }
+    }
+
+    // เริ่มต้นการทำงานเมื่อโหลดหน้าเว็บเสร็จ
+    window.addEventListener('DOMContentLoaded', () => {
+      if (initSupabase()) {
+        loadRequests();
+      } else {
+        document.getElementById('loadingState').style.display = 'none';
+        document.getElementById('receiveLoadingState').style.display = 'none';
+      }
+    });
+  </script>
+</body>
+</html>
